@@ -62,7 +62,16 @@ export function installPanelLayout(desktop: boolean, getPresentation: () => Tran
     }
     const header = document.querySelector<HTMLElement>(management ? '.management-header' : '.popup-toolbar');
     const padding = main ? getComputedStyle(main) : null;
-    const viewHeight = view ? Math.max(view.getBoundingClientRect().height, view.scrollHeight) : 0;
+    const popupContent = nativeSizingSupported && !management && view?.id === 'view-translate'
+      ? view.querySelector<HTMLElement>('.translator-panel')
+      : null;
+    // WebView2 can still have the previous viewport when a popup is fitted.
+    // scrollHeight is at least clientHeight, even when the source and result
+    // are short. Measure to the end of the in-flow content (including any
+    // notices before it), not to the bottom of the scrollport.
+    const viewHeight = popupContent && view
+      ? popupContent.getBoundingClientRect().bottom - view.getBoundingClientRect().top + view.scrollTop + (parseFloat(getComputedStyle(view).paddingBottom) || 0)
+      : view ? Math.max(view.getBoundingClientRect().height, view.scrollHeight) : 0;
     const natural = (header?.getBoundingClientRect().height ?? 0) + viewHeight
       + (parseFloat(padding?.paddingTop ?? '0') || 0) + (parseFloat(padding?.paddingBottom ?? '0') || 0);
     const minimum = shell ? parseFloat(getComputedStyle(shell).minHeight) || 0 : 0;

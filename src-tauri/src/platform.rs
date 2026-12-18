@@ -768,10 +768,14 @@ pub fn show_without_activation(window: &tauri::WebviewWindow) -> Result<(), Stri
     if native.is_null() {
         return Err("WINDOW_HANDLE: Native Windows window is unavailable.".into());
     }
-    // SAFETY: Tauri owns the HWND. SW_SHOWNOACTIVATE and SWP_NOACTIVATE preserve
-    // the foreground application; TOPMOST raises only this window's z-order.
+    // The translation popup has already been sized by fit_window. Reveal that
+    // exact frame in one operation rather than asking ShowWindow to apply a
+    // startup or prior show state. Other passive windows keep their own path.
+    // SAFETY: Tauri owns the HWND; the flags preserve geometry and foreground.
     let positioned = unsafe {
-        ShowWindow(native, 4);
+        if window.label() != "main" {
+            ShowWindow(native, 4);
+        }
         SetWindowPos(
             native,
             -1isize as *mut c_void,
