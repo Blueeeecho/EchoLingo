@@ -187,6 +187,27 @@ try {
   assert.equal(await page.evaluate(() => window.__layoutQA.commands.filter((name) => name === 'show_popup').length), 0, 'Disposing a presentation while sizing cannot reopen it later.');
   assert.equal(await page.evaluate(() => window.__layoutQA.fits.length), 0);
   assert.equal(await page.evaluate(() => window.__layoutQA.listenerCount()), 0);
+  // Simulate a scrollport still at its previous large viewport, with a
+  // short source under a visible notice. Then grow/scroll a long result.
+  const measured = await page.evaluate(async () => {
+    const q = window.__layoutQA;
+    const view = document.querySelector('.view');
+    view.id = 'view-translate';
+    view.style.cssText = 'height: 700px; overflow-y: auto';
+    view.innerHTML = '<aside style="height: 24px">Notice</aside><div class="translator-panel" style="height: 156px">Short</div>';
+    const { installPanelLayout } = await import('/src/panel-layout.ts');
+    const layout = installPanelLayout(true, () => q.presentation);
+    await layout.presentPopup(3);
+    const short = q.fits.at(-1).contentHeight;
+    view.querySelector('.translator-panel').style.height = '1200px';
+    view.scrollTop = 180;
+    window.dispatchEvent(new Event('echolingo:layout'));
+    await q.frames();
+    const long = q.fits.at(-1).contentHeight;
+    layout.dispose();
+    return { short, long };
+  });
+  assert.deepEqual(measured, { short: 218, long: 1262 });
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, scope: 'isolated browser DOM + mocked IPC; no Windows/DWM claim', cases: 12 }));
+  console.log(JSON.stringify({ ok: true, scope: 'isolated browser DOM + mocked IPC; no Windows/DWM claim', cases: 13 }));
 } finally { await browser.close(); }

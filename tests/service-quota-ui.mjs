@@ -20,7 +20,16 @@ try {
     for (const role of ['translation', 'ocr']) {
       assert.equal(await page.locator(`#free-${role}-section`).evaluate(el => el.open), false);
       assert.equal(await page.locator(`#free-${role}-list button`).first().isVisible(), false);
-      assert.equal(await page.locator(`#free-${role}-list`).evaluate(el => el.getBoundingClientRect().height), 0);
+      // A closed disclosure can still expose an inner layout rectangle.
+      // Check the space it actually consumes, excluding border and padding.
+      const closedContentHeight = await page.locator(`#free-${role}-section`).evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const summary = el.querySelector('summary').getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return box.height - summary.height - ['borderTopWidth', 'borderBottomWidth', 'paddingTop', 'paddingBottom']
+          .reduce((total, key) => total + (parseFloat(style[key]) || 0), 0);
+      });
+      assert.ok(Math.abs(closedContentHeight) < 1, `${role}: closed disclosure must not reserve space for its hidden list`);
     }
     const collapsedHeight = await page.locator('#free-setup-card').evaluate(el => el.getBoundingClientRect().height);
     await page.locator('#free-translation-summary').focus();

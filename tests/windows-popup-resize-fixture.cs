@@ -832,6 +832,13 @@ public static partial class EchoLingoPopupVisibilitySmoke {
                                 readiness["observedMilliseconds"] = inputObservation.Elapsed.TotalMilliseconds;
                                 readiness["afterObservation"] = ResizeStartupMetadata(app, main, sourceHandle, editorHandle);
                             }
+                            stage = "cold-input-popup-compact-height";
+                            int firstHeight = ResizeHeight(main);
+                            int firstWorkHeight = System.Windows.Forms.Screen.FromHandle(main).WorkingArea.Height;
+                            report["coldInputPhysicalHeight"] = firstHeight;
+                            report["coldInputWorkAreaHeight"] = firstWorkHeight;
+                            Require(firstHeight > 0 && firstHeight < firstWorkHeight * 0.8,
+                                "Cold input popup uses most of the monitor before any long text is entered.");
                             stage = "long-generated-source";
                             string text = string.Join("\n", new string[] {
                                 "Generated resize fixture: long source wraps repeatedly while the window changes width. No Enter is sent and no translation provider is enabled.",

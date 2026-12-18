@@ -550,8 +550,17 @@ public static class EchoLingoPopupVisibilitySmoke {
                             PrepareSourceClickOnce(form, source, main, report);
                             stage = "passive-selected-text-outside-click";
                             sourceFocus(); Shortcut(form, 0x44);
-                            Wait(delegate { return IsWindowVisible(main); }, 12000, "Selected-text popup did not show."); moveApp();
+                            Wait(delegate { return IsWindowVisible(main); }, 12000, "Selected-text popup did not show.");
                             Require(GetForegroundWindow() == form.Handle, "Passive selected-text popup stole source foreground.");
+                            RECT passiveBounds;
+                            Require(GetWindowRect(main, out passiveBounds), "Passive translation popup bounds unavailable.");
+                            int passiveHeight = passiveBounds.bottom - passiveBounds.top;
+                            int passiveWorkHeight = System.Windows.Forms.Screen.FromHandle(main).WorkingArea.Height;
+                            report["passivePopupHeight"] = passiveHeight;
+                            report["passivePopupWorkAreaHeight"] = passiveWorkHeight;
+                            Require(passiveHeight > 0 && passiveHeight < passiveWorkHeight * 0.8,
+                                "Short selected-text popup uses most of the monitor.");
+                            moveApp();
                             Stopwatch outside = Stopwatch.StartNew();
                             Dictionary<string, object> passiveClick = ClickGeneratedBody(form, main, sourceClickCount, report, "passive-selected-text-outside-click");
                             Wait(delegate { return !IsWindowVisible(main); }, 2000, "Short source click failed to hide unpinned popup.");
